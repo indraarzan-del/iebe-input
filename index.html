@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IE-BE SPG Input • JAN 27 (DIALY REPORT 26/27)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            slatebg: '#0b1120',
+            slatecard: '#111827',
+            slateborder: '#1f2937'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background: #0b1120; color: #e5e7eb; font-family: system-ui, -apple-system, sans-serif; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  </style>
+</head>
+<body class="min-h-screen pb-10">
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-30 bg-slate-950/95 backdrop-blur border-b border-slate-800 px-4 py-3">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          <h1 class="text-sm sm:text-base font-bold tracking-wide text-white">IE-BE SPG INPUT • JAN 27</h1>
+        </div>
+        <p class="text-[11px] text-slate-400">DIALY REPORT 26/27 • Anti-Meleset (8 Kolom / Tanggal)</p>
+      </div>
+      <button id="btnToggleCfg" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">
+        Config URL
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
+    <!-- Config Panel -->
+    <section id="cfgPanel" class="hidden bg-slate-900 border border-amber-500/40 rounded-xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-amber-300">Pengaturan Web App Apps Script</h2>
+        <span class="text-[11px] text-slate-400">Tersimpan di HP/Browser</span>
+      </div>
+      <div class="space-y-2">
+        <label class="block text-xs text-slate-300">URL Web App (/exec)</label>
+        <input id="cfgUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+          class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-xs text-slate-300">Nama Sheet Target</label>
+          <input id="cfgSheet" type="text" value="JAN 27"
+            class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300">Kolom Mulai Tgl 1 (1-based)</label>
+          <input id="cfgStartCol" type="number" value="14"
+            class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2 pt-1">
+        <button id="btnSaveCfg" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">
+          Simpan & Muat Toko
+        </button>
+        <button id="btnTestPing" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">
+          Test Koneksi (doGet)
+        </button>
+      </div>
+    </section>
+
+    <!-- Status Banner -->
+    <div id="statusBox" class="rounded-xl border border-slate-800 bg-slate-900/90 px-3.5 py-2.5 text-xs flex items-center justify-between gap-2">
+      <span id="statusText" class="text-slate-300">Siap input. Periksa URL Web App di Config URL.</span>
+      <span id="colMapBadge" class="shrink-0 px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 font-mono text-[11px]">
+        Tgl 1 → Col 14-21
+      </span>
+    </div>
+
+    <!-- Main Form -->
+    <form id="spgForm" class="space-y-4">
+      <!-- Identitas -->
+      <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-white">1. Identitas Input</h2>
+          <button id="btnReloadStores" type="button" class="text-xs text-sky-400 hover:text-sky-300">↻ Sync Toko</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs text-slate-400 mb-1">Depstore (Kolom B di JAN 27)</label>
+            <select id="depstore" required class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400">
+              <option value="">-- Pilih Depstore --</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Tanggal (1 - 31)</label>
+            <input id="tanggal" type="number" min="1" max="31" value="1" required
+              class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-white font-semibold focus:outline-none focus:border-sky-400" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Mode Tulis ke Sheet</label>
+            <select id="mode" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white">
+              <option value="add">ADD (Jumlahkan ke nilai yang sudah ada)</option>
+              <option value="replace">REPLACE (Timpa 8 kolom tanggal)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Nama SPG / Catatan (Opsional)</label>
+            <input id="catatan" type="text" placeholder="Contoh: Shift Sore / Setoran"
+              class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Kategori Input -->
+      <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-white">2. Penjualan Harian per Kategori</h2>
+          <button id="btnClearInputs" type="button" class="text-xs text-rose-400 hover:text-rose-300">Reset Angka</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- SP -->
+          <div class="rounded-lg bg-slate-950/80 border border-slate-800 p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-400">SP (1J 1W 1Y)</span>
+              <span class="text-[10px] font-mono text-slate-500">+0, +1</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-slate-400">QTY</label>
+                <input id="spQty" type="number" min="0" value="0" class="calc-input w-full rounded bg-slate-900 border border-slate-700 px-2.5 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400">RP</label>
+                <input id="spRp" type="number" min="0" value="0" class="calc-input w-full rounded bg-slate-900 border border-slate-700 px-2.5 py-2 text-sm text-white" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 1H -->
+          <div class="rounded-lg bg-slate-950/80 border border-slate-800 p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-sky-400">1H</span>
+              <span class="text-[10px] font-mono text-slate-500">+2, +3</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-slate-400">QTY</label>
+                <input id="h1Qty" type="number" min="0" value="0" class="calc-input w-full rounded bg-slate-900 border border-slate-700 px-2.5 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400">RP</label>
+                <input id="h1Rp" type="number" min="0" value="0" class="calc-input w-full rounded bg-slate-900 border border-slate-700 px-2.5 py-2 text-sm text-white" />
+              </div>
+            </div>
+          </div>
+
+          <!-- COUNTER -->
+          <div class="rounded-lg bg-slate-950/80 border border-slate-800 p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-400">COUNTER</span>
+              <span class="text-[10px] font-mono text-slate-500">+4, +5</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-slate-400">QTY</label>
+                <input id="counterQty" type="number" min="0" value="0" class="calc-input w-full rounded bg-slate-900 border border-slate-700 px-2.5 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400">RP</label>
+                <input id="counterRp" type="number" min="0" value="0" class="calc-input w-full rounded bg-slate-900 border border-slate-700 px-2.5 py-2 text-sm text-white" />
+              </div>
+            </div>
+          </div>
+
+          <!-- New products -->
+          <div class="rounded-lg bg-slate-950/80 border border-slate-800 p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-purple-400">New products</span>
+              <span class="text-[10px] font-mono text-slate-500">+6, +7</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-slate-400">QTY</label>
+                <input id="newQty" type="number" min="0" value="0" class="calc-input w-full rounded bg-slate-900 border border-slate-700 px-2.5 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400">RP</label>
+                <input id="newRp" type="number" min="0" value="0" class="calc-input w-full rounded bg-slate-900 border border-slate-700 px-2.5 py-2 text-sm text-white" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ringkasan & Submit -->
+      <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="rounded-lg bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">Total QTY Input</div>
+            <div id="sumQty" class="text-lg font-bold text-white">0</div>
+          </div>
+          <div class="rounded-lg bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">Total Rupiah Input</div>
+            <div id="sumRp" class="text-lg font-bold text-emerald-400">Rp 0</div>
+          </div>
+        </div>
+
+        <div id="warnBox" class="hidden rounded-lg bg-amber-500/10 border border-amber-500/40 px-3 py-2 text-xs text-amber-200"></div>
+
+        <button id="btnSubmit" type="submit"
+          class="w-full py-3 rounded-xl font-bold text-sm bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] transition text-white shadow-lg shadow-emerald-950/50">
+          Kirim ke Sheet JAN 27
+        </button>
+      </section>
+    </form>
+
+    <!-- Offline Queue & History -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-white">Antrean Offline & Log Terakhir</h2>
+        <button id="btnFlushQueue" type="button" class="px-2.5 py-1 rounded bg-sky-600/20 text-sky-300 border border-sky-500/30 text-xs font-semibold hover:bg-sky-600/30">
+          Kirim Ulang Antrean (<span id="queueCount">0</span>)
+        </button>
+      </div>
+      <div id="logList" class="space-y-2 text-xs"></div>
+    </section>
+  </main>
+
+  <script>
+    const LS_CFG = 'iebe_jan27_cfg_v1';
+    const LS_QUEUE = 'iebe_jan27_queue_v1';
+    const LS_LOG = 'iebe_jan27_log_v1';
+    const LS_STORES = 'iebe_jan27_stores_v1';
+
+    const DEFAULT_STORES = [
+      'R.100 CIREBON', 'R.123 KOTA HARAPAN INDAH', 'R.21 BEKASI',
+      'R.29 SEMPER', 'R.37 CIBITUNG', 'R.42 CIJANTUNG',
+      'R.43 CIBINONG', 'R.49 CILEDUG', 'R.52 PANGKAL PINANG',
+      'R.55 SAMARINDA', 'R.57 PONTIANAK', 'R.61 KUPANG',
+      'R.67 KARAWANG', 'R.74 CIKARANG'
+    ];
+
+    const $ = (id) => document.getElementById(id);
+
+    function getCfg() {
+      try {
+        return Object.assign({ url: '', sheet: 'JAN 27', startCol: 14 }, JSON.parse(localStorage.getItem(LS_CFG) || '{}'));
+      } catch { return { url: '', sheet: 'JAN 27', startCol: 14 }; }
+    }
+    function setCfg(cfg) { localStorage.setItem(LS_CFG, JSON.stringify(cfg)); }
+
+    function getQueue() {
+      try { return JSON.parse(localStorage.getItem(LS_QUEUE) || '[]'); } catch { return []; }
+    }
+    function setQueue(q) { localStorage.setItem(LS_QUEUE, JSON.stringify(q)); renderQueueAndLogs(); }
+
+    function getLogs() {
+      try { return JSON.parse(localStorage.getItem(LS_LOG) || '[]'); } catch { return []; }
+    }
+    function addLog(entry) {
+      const logs = getLogs();
+      logs.unshift(entry);
+      localStorage.setItem(LS_LOG, JSON.stringify(logs.slice(0, 15)));
+      renderQueueAndLogs();
+    }
+
+    function setStatus(msg, type = 'info') {
+      $('statusText').textContent = msg;
+      const box = $('statusBox');
+      box.className = 'rounded-xl border px-3.5 py-2.5 text-xs flex items-center justify-between gap-2 ' + (
+        type === 'ok' ? 'border-emerald-500/40 bg-emerald-950/40 text-emerald-200' :
+        type === 'err' ? 'border-rose-500/40 bg-rose-950/40 text-rose-200' :
+        'border-slate-800 bg-slate-900/90 text-slate-300'
+      );
+    }
+
+    function colToLetter(col) {
+      let temp = '', letter = '';
+      while (col > 0) {
+        temp = (col - 1) % 26;
+        letter = String.fromCharCode(temp + 65) + letter;
+        col = (col - temp - 1) / 26;
+      }
+      return letter;
+    }
+
+    function updateColBadge() {
+      const cfg = getCfg();
+      const tgl = Math.min(31, Math.max(1, parseInt($('tanggal').value || '1', 10)));
+      const start = Number(cfg.startCol || 14) + (tgl - 1) * 8;
+      const end = start + 7;
+      $('colMapBadge').textContent = `Tgl ${tgl} → ${colToLetter(start)}-${colToLetter(end)} (${start}-${end})`;
+    }
+
+    function populateStores(stores) {
+      const sel = $('depstore');
+      const prev = sel.value;
+      const list = Array.from(new Set((stores || []).map(s => String(s).trim()).filter(Boolean)));
+      sel.innerHTML = '<option value="">-- Pilih Depstore --</option>' +
+        list.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
+      if (prev && list.includes(prev)) sel.value = prev;
+      localStorage.setItem(LS_STORES, JSON.stringify(list));
+    }
+
+    function calcSummary() {
+      const num = (id) => Math.max(0, Number($(id).value || 0));
+      const qty = num('spQty') + num('h1Qty') + num('counterQty') + num('newQty');
+      const rp  = num('spRp') + num('h1Rp') + num('counterRp') + num('newRp');
+      $('sumQty').textContent = qty.toLocaleString('id-ID');
+      $('sumRp').textContent = 'Rp ' + rp.toLocaleString('id-ID');
+
+      const warns = [];
+      if (num('spQty') > 0 && num('spRp') === 0) warns.push('SP QTY terisi tetapi SP RP masih 0.');
+      if (num('h1Qty') > 0 && num('h1Rp') === 0) warns.push('1H QTY terisi tetapi 1H RP masih 0.');
+      if (num('counterQty') > 0 && num('counterRp') === 0) warns.push('COUNTER QTY terisi tetapi COUNTER RP masih 0.');
+      if (num('newQty') > 0 && num('newRp') === 0) warns.push('New products QTY terisi tetapi RP masih 0.');
+
+      const warnBox = $('warnBox');
+      if (warns.length) {
+        warnBox.textContent = 'Peringatan anomali: ' + warns.join(' ');
+        warnBox.classList.remove('hidden');
+      } else {
+        warnBox.classList.add('hidden');
+      }
+    }
+
+    function renderQueueAndLogs() {
+      const q = getQueue();
+      const logs = getLogs();
+      $('queueCount').textContent = q.length;
+
+      const qHtml = q.map((item, idx) =>
+        `<div class="flex items-center justify-between rounded-lg bg-amber-950/30 border border-amber-500/30 px-3 py-2 text-amber-200">
+          <span>[ANTRE #${idx + 1}] ${item.depstore} • Tgl ${item.tanggal} • Mode ${item.mode.toUpperCase()}</span>
+          <span class="font-mono text-[11px]">Pending</span>
+        </div>`
+      ).join('');
+
+      const lHtml = logs.map(item =>
+        `<div class="flex items-center justify-between rounded-lg bg-slate-950 border border-slate-800 px-3 py-2">
+          <div class="truncate pr-2">
+            <span class="${item.ok ? 'text-emerald-400' : 'text-rose-400'} font-semibold">${item.ok ? 'OK' : 'GAGAL'}</span>
+            <span class="text-slate-200 ml-1">${item.depstore}</span>
+            <span class="text-slate-400">• Tgl ${item.tanggal} • ${item.msg}</span>
+          </div>
+          <span class="text-[10px] text-slate-500 shrink-0">${item.time}</span>
+        </div>`
+      ).join('');
+
+      $('logList').innerHTML = (qHtml + lHtml) || '<div class="text-slate-500">Belum ada antrean atau log.</div>';
+    }
+
+    async function syncStores() {
+      const cfg = getCfg();
+      if (!cfg.url) {
+        setStatus('URL Web App belum diisi. Menggunakan daftar toko lokal sementara.', 'err');
+        return;
+      }
+      setStatus('Mengambil daftar Depstore dari sheet ' + cfg.sheet + '...', 'info');
+      try {
+        const res = await fetch(`${cfg.url}?sheet=${encodeURIComponent(cfg.sheet)}`, { method: 'GET' });
+        const data = await res.json();
+        if (data.status === 'ok' && Array.isArray(data.depstores) && data.depstores.length) {
+          populateStores(data.depstores);
+          setStatus(`Sync sukses: ${data.depstores.length} Depstore dimuat dari ${cfg.sheet}.`, 'ok');
+        } else {
+          setStatus('Respon doGet tidak memuat daftar toko: ' + (data.message || 'kosong'), 'err');
+        }
+      } catch (e) {
+        setStatus('Gagal sync toko (cek deploy Anyone): ' + e.message, 'err');
+      }
+    }
+
+    async function sendPayload(payload) {
+      const cfg = getCfg();
+      if (!cfg.url) throw new Error('URL Web App kosong');
+      const body = Object.assign({}, payload, { sheetName: cfg.sheet, startCol: Number(cfg.startCol || 14) });
+      await fetch(cfg.url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      return true;
+    }
+
+    async function flushQueue() {
+      const q = getQueue();
+      if (!q.length) return;
+      const remaining = [];
+      for (const item of q) {
+        try {
+          await sendPayload(item);
+          addLog({ ok: true, depstore: item.depstore, tanggal: item.tanggal, msg: 'Terkirim dari antrean', time: new Date().toLocaleTimeString('id-ID') });
+        } catch {
+          remaining.push(item);
+        }
+      }
+      setQueue(remaining);
+      setStatus(remaining.length ? `Masih ada ${remaining.length} antrean gagal kirim.` : 'Semua antrean offline berhasil dikirim.', remaining.length ? 'err' : 'ok');
+    }
+
+    // Init
+    const initCfg = getCfg();
+    $('cfgUrl').value = initCfg.url || '';
+    $('cfgSheet').value = initCfg.sheet || 'JAN 27';
+    $('cfgStartCol').value = initCfg.startCol || 14;
+
+    let cachedStores = DEFAULT_STORES;
+    try {
+      const s = JSON.parse(localStorage.getItem(LS_STORES) || 'null');
+      if (Array.isArray(s) && s.length) cachedStores = s;
+    } catch {}
+    populateStores(cachedStores);
+    updateColBadge();
+    calcSummary();
+    renderQueueAndLogs();
+
+    $('btnToggleCfg').addEventListener('click', () => $('cfgPanel').classList.toggle('hidden'));
+    $('btnSaveCfg').addEventListener('click', () => {
+      const cfg = {
+        url: $('cfgUrl').value.trim(),
+        sheet: $('cfgSheet').value.trim() || 'JAN 27',
+        startCol: Number($('cfgStartCol').value || 14)
+      };
+      setCfg(cfg);
+      updateColBadge();
+      $('cfgPanel').classList.add('hidden');
+      syncStores();
+    });
+    $('btnTestPing').addEventListener('click', syncStores);
+    $('btnReloadStores').addEventListener('click', syncStores);
+    $('tanggal').addEventListener('input', updateColBadge);
+    document.querySelectorAll('.calc-input').forEach(el => el.addEventListener('input', calcSummary));
+    $('btnClearInputs').addEventListener('click', () => {
+      ['spQty','spRp','h1Qty','h1Rp','counterQty','counterRp','newQty','newRp'].forEach(id => $(id).value = 0);
+      calcSummary();
+    });
+    $('btnFlushQueue').addEventListener('click', flushQueue);
+
+    $('spgForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const depstore = $('depstore').value.trim();
+      const tanggal = parseInt($('tanggal').value, 10);
+      if (!depstore || isNaN(tanggal) || tanggal < 1 || tanggal > 31) {
+        setStatus('Depstore dan tanggal (1-31) wajib valid.', 'err');
+        return;
+      }
+
+      const payload = {
+        depstore,
+        tanggal,
+        mode: $('mode').value,
+        catatan: $('catatan').value.trim(),
+        spQty: Number($('spQty').value || 0),
+        spRp: Number($('spRp').value || 0),
+        h1Qty: Number($('h1Qty').value || 0),
+        h1Rp: Number($('h1Rp').value || 0),
+        counterQty: Number($('counterQty').value || 0),
+        counterRp: Number($('counterRp').value || 0),
+        newQty: Number($('newQty').value || 0),
+        newRp: Number($('newRp').value || 0)
+      };
+
+      const btn = $('btnSubmit');
+      btn.disabled = true;
+      btn.textContent = 'Mengirim...';
+
+      try {
+        await sendPayload(payload);
+        addLog({
+          ok: true,
+          depstore,
+          tanggal,
+          msg: `Terkirim (${payload.mode.toUpperCase()})`,
+          time: new Date().toLocaleTimeString('id-ID')
+        });
+        setStatus(`Sukses kirim ${depstore} • Tanggal ${tanggal} ke ${getCfg().sheet}.`, 'ok');
+      } catch (err) {
+        const q = getQueue();
+        q.push(payload);
+        setQueue(q);
+        addLog({
+          ok: false,
+          depstore,
+          tanggal,
+          msg: 'Masuk antrean offline',
+          time: new Date().toLocaleTimeString('id-ID')
+        });
+        setStatus('Gagal kirim langsung, data disimpan ke antrean offline.', 'err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Kirim ke Sheet JAN 27';
+      }
+    });
+  </script>
+</body>
+</html>
